@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Webhook Dashboard - Unlimited Endpoints</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+.code-2xx{color:#22c55e}.code-4xx{color:#f59e0b}.code-5xx{color:#ef4444}
+.fade-in{animation:fadeIn .5s ease-out}@keyframes fadeIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.slide-in{animation:slideIn .3s ease-out}@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.glow{box-shadow:0 0 20px rgba(59,130,246,0.3)}
+.gradient-bg{background:linear-gradient(135deg, #1e293b 0%, #334155 100%)}
+.card-hover{transition:all 0.3s ease}
+.card-hover:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,0,0,0.3)}
+.tab-active{background:linear-gradient(135deg, #3b82f6, #1d4ed8);box-shadow:0 4px 15px rgba(59,130,246,0.4)}
+.tab-inactive{background:rgba(71,85,105,0.5)}
+.tab-inactive:hover{background:rgba(71,85,105,0.8)}
+.pulse-green{animation:pulseGreen 2s infinite}@keyframes pulseGreen{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,0.7)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}}
+.status-indicator{width:8px;height:8px;border-radius:50%;display:inline-block}
+.glass{background:rgba(255,255,255,0.05);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1)}
+.metric-card{background:linear-gradient(145deg, #1e293b 0%, #334155 50%, #475569 100%)}
+</style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen overflow-x-hidden">
+
+<!-- Enhanced Header -->
+<nav class="gradient-bg border-b border-gray-700/50 backdrop-blur-sm sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <div class="flex items-center space-x-4">
+        <div class="flex items-center space-x-3">
+          <div class="p-2 bg-blue-600 rounded-lg shadow-lg">
+            <i data-lucide="webhook" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+              QA Webhook Dashboard
+            </h1>
+            <p class="text-xs text-gray-400">Unlimited Endpoints & Edge Case Testing</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex items-center space-x-4">
+        <div id="server-status" class="flex items-center space-x-2 glass rounded-full px-3 py-1">
+          <div class="status-indicator bg-green-400 pulse-green"></div>
+          <span class="text-sm font-medium">Connected</span>
+        </div>
+        <button onclick="toggleTheme()" class="p-2 glass rounded-lg hover:bg-white/10 transition">
+          <i data-lucide="palette" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Modern Tab Navigation -->
+<div class="border-b border-gray-700/50 bg-gray-800/50 backdrop-blur-sm sticky top-16 z-40">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex space-x-1 py-2">
+      <button onclick="switchTab('legacy')" id="tab-legacy" class="tab-active px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+        <i data-lucide="zap" class="w-4 h-4"></i>
+        <span>Legacy Webhooks</span>
+      </button>
+      <button onclick="switchTab('endpoints')" id="tab-endpoints" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>Dynamic Endpoints</span>
+      </button>
+      <button onclick="switchTab('bulk-create')" id="tab-bulk-create" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Bulk Creation</span>
+      </button>
+      <button onclick="switchTab('edge-testing')" id="tab-edge-testing" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>Edge Testing</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>Analytics</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+<!-- Legacy Webhooks Tab -->
+<div id="content-legacy" class="tab-content fade-in">
+  <!-- Quick Actions Card -->
+  <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover mb-8">
+    <div class="flex items-center space-x-3 mb-6">
+      <div class="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg">
+        <i data-lucide="settings-2" class="w-5 h-5 text-white"></i>
+      </div>
+      <h2 class="text-xl font-semibold">Quick Response Configuration</h2>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-2">Webhook ID</label>
+        <div class="relative">
+          <input id="wh-id" type="text" value="een-test" 
+                 class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          <i data-lucide="webhook" class="absolute right-3 top-3 w-4 h-4 text-gray-400"></i>
+        </div>
+      </div>
+      
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-2">Response Code</label>
+        <select id="wh-code" class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          <option value="200">200 - OK</option>
+          <option value="400">400 - Bad Request</option>
+          <option value="401">401 - Unauthorized</option>
+          <option value="403">403 - Forbidden</option>
+          <option value="404">404 - Not Found</option>
+          <option value="408">408 - Request Timeout</option>
+          <option value="429">429 - Too Many Requests</option>
+          <option value="500">500 - Internal Server Error</option>
+          <option value="502">502 - Bad Gateway</option>
+          <option value="503">503 - Service Unavailable</option>
+          <option value="504">504 - Gateway Timeout</option>
+        </select>
+      </div>
+      
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-2">Duration (minutes)</label>
+        <input id="wh-dur" type="number" value="5" min="0" max="120" 
+               class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+      </div>
+      
+      <div class="flex items-end">
+        <button onclick="applyConfig()" 
+                class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium rounded-xl px-6 py-3 text-sm transition shadow-lg hover:shadow-xl transform hover:scale-105">
+          <i data-lucide="check" class="w-4 h-4 inline mr-2"></i>
+          Apply Config
+        </button>
+      </div>
+    </div>
+    
+    <div id="config-status" class="text-sm"></div>
+  </div>
+
+  <!-- GRACE Presets Card -->
+  <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover mb-8">
+    <div class="flex items-center space-x-3 mb-6">
+      <div class="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
+        <i data-lucide="play" class="w-5 h-5 text-white"></i>
+      </div>
+      <h2 class="text-xl font-semibold">GRACE Testing Presets</h2>
+      <span class="px-3 py-1 bg-blue-600/20 text-blue-400 text-xs font-medium rounded-full">Quick Deploy</span>
+    </div>
+    
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <button onclick="applyGracePreset('normal')" 
+              class="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white px-6 py-4 rounded-xl text-sm font-medium transition shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center space-x-2">
+        <i data-lucide="check-circle" class="w-4 h-4"></i>
+        <span>Normal (200)</span>
+      </button>
+      
+      <button onclick="applyGracePreset('degraded')" 
+              class="bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white px-6 py-4 rounded-xl text-sm font-medium transition shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center space-x-2">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+        <span>Degraded (429)</span>
+      </button>
+      
+      <button onclick="applyGracePreset('failure')" 
+              class="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-6 py-4 rounded-xl text-sm font-medium transition shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center space-x-2">
+        <i data-lucide="x-circle" class="w-4 h-4"></i>
+        <span>Failure (503)</span>
+      </button>
+      
+      <button onclick="applyGracePreset('intermittent')" 
+              class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-6 py-4 rounded-xl text-sm font-medium transition shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center space-x-2">
+        <i data-lucide="shuffle" class="w-4 h-4"></i>
+        <span>Intermittent</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Recent Requests Card -->
+  <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-lg">
+          <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+        </div>
+        <h2 class="text-xl font-semibold">Recent Legacy Requests</h2>
+        <span id="request-count" class="px-3 py-1 bg-gray-700 text-gray-300 text-xs font-medium rounded-full">0</span>
+      </div>
+      <button onclick="refreshLegacy()" class="p-2 hover:bg-gray-700 rounded-lg transition">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+      </button>
+    </div>
+    
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-gray-400 border-b border-gray-700/50">
+            <th class="text-left pb-3 font-medium">Time</th>
+            <th class="text-left pb-3 font-medium">Webhook ID</th>
+            <th class="text-left pb-3 font-medium">Method</th>
+            <th class="text-left pb-3 font-medium">Code</th>
+            <th class="text-left pb-3 font-medium">Source</th>
+          </tr>
+        </thead>
+        <tbody id="requests-table" class="text-gray-300">
+          <tr><td colspan="5" class="py-8 text-gray-500 text-center">No requests yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Pagination Controls -->
+    <div id="legacy-pagination" class="flex items-center justify-between pt-4 border-t border-gray-700/50 hidden">
+      <div class="flex items-center space-x-2 text-sm text-gray-400">
+        <span>Showing</span>
+        <span id="page-info-start">1</span>
+        <span>-</span>
+        <span id="page-info-end">25</span>
+        <span>of</span>
+        <span id="page-info-total">0</span>
+        <span>requests</span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="prev-page" onclick="goToPrevPage()" 
+                class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span class="px-3 py-1 text-sm text-gray-400">
+          Page <span id="current-page">1</span>
+        </span>
+        <button id="next-page" onclick="goToNextPage()" 
+                class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed transition">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dynamic Endpoints Tab -->
+<div id="content-endpoints" class="tab-content hidden">
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+    <!-- Endpoint Browser -->
+    <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover">
+      <div class="flex items-center space-x-3 mb-6">
+        <div class="p-2 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg">
+          <i data-lucide="search" class="w-5 h-5 text-white"></i>
+        </div>
+        <h2 class="text-xl font-semibold">Endpoint Browser</h2>
+        <div class="ml-auto">
+          <span id="endpoint-total" class="px-3 py-1 bg-cyan-600/20 text-cyan-400 text-xs font-medium rounded-full">0 endpoints</span>
+        </div>
+      </div>
+      
+      <div class="space-y-4 mb-6">
+        <div class="relative">
+          <input id="endpoint-filter" type="text" placeholder="Filter by prefix (e.g. test-endpoint-)" 
+                 class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition">
+          <i data-lucide="filter" class="absolute left-3 top-3 w-4 h-4 text-gray-400"></i>
+        </div>
+        
+        <div class="flex space-x-4">
+          <select id="endpoint-limit" class="bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <option value="10">10 per page</option>
+            <option value="25" selected>25 per page</option>
+            <option value="50">50 per page</option>
+            <option value="100">100 per page</option>
+          </select>
+          <button onclick="loadEndpoints(0)" class="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white px-6 py-2 rounded-xl text-sm font-medium transition flex items-center space-x-2">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Search</span>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Pagination -->
+      <div id="endpoint-pagination" class="flex items-center justify-between text-sm mb-4 hidden">
+        <span id="endpoint-info" class="text-gray-400"></span>
+        <div class="flex space-x-2">
+          <button id="endpoint-prev" onclick="loadEndpoints(currentOffset - currentLimit)" 
+                  class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-xs transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1">
+            <i data-lucide="chevron-left" class="w-3 h-3"></i>
+            <span>Previous</span>
+          </button>
+          <button id="endpoint-next" onclick="loadEndpoints(currentOffset + currentLimit)" 
+                  class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-xs transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1">
+            <span>Next</span>
+            <i data-lucide="chevron-right" class="w-3 h-3"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Endpoints List -->
+      <div id="endpoints-list" class="space-y-3 max-h-96 overflow-y-auto">
+        <div class="text-gray-500 text-sm text-center py-8">
+          <i data-lucide="database" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+          Click search to browse endpoints
+        </div>
+      </div>
+    </div>
+
+    <!-- Endpoint Configuration -->
+    <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover">
+      <div class="flex items-center space-x-3 mb-6">
+        <div class="p-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg">
+          <i data-lucide="settings" class="w-5 h-5 text-white"></i>
+        </div>
+        <h2 class="text-xl font-semibold">Configure Endpoint</h2>
+      </div>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-2">Selected Endpoint</label>
+          <div class="relative">
+            <input id="selected-endpoint" type="text" placeholder="Click an endpoint to select"
+                   class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+            <i data-lucide="target" class="absolute left-3 top-3 w-4 h-4 text-gray-400"></i>
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-2">Response Code</label>
+            <select id="endpoint-code" class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+              <option value="200">200 - OK</option>
+              <option value="400">400 - Bad Request</option>
+              <option value="404">404 - Not Found</option>
+              <option value="408">408 - Request Timeout</option>
+              <option value="429">429 - Rate Limited</option>
+              <option value="500">500 - Server Error</option>
+              <option value="502">502 - Bad Gateway</option>
+              <option value="503">503 - Unavailable</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-2">Delay (ms)</label>
+            <input id="endpoint-delay" type="number" value="0" min="0" max="10000"
+                   class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-2">Response Time Min (ms)</label>
+            <input id="endpoint-time-min" type="number" value="100" min="1" max="60000"
+                   class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-2">Response Time Max (ms)</label>
+            <input id="endpoint-time-max" type="number" value="500" min="1" max="60000"
+                   class="w-full bg-gray-800/50 border border-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+        </div>
+
+        <!-- Advanced Controls -->
+        <div class="border-t border-gray-700/50 pt-4">
+          <label class="flex items-center space-x-3 mb-4 cursor-pointer">
+            <input id="enable-randomness" type="checkbox" class="w-4 h-4 text-purple-600 bg-gray-800 border-gray-600 rounded focus:ring-purple-500">
+            <span class="text-sm font-medium">Enable Random Responses</span>
+            <i data-lucide="shuffle" class="w-4 h-4 text-gray-400"></i>
+          </label>
+          
+          <div id="randomness-config" class="hidden space-y-3 bg-gray-800/30 rounded-xl p-4">
+            <div class="text-sm text-gray-400 mb-3">Status Code Distribution</div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">200 Weight</label>
+                <input id="weight-200" type="number" value="70" min="0" max="100" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">4xx Weight</label>
+                <input id="weight-4xx" type="number" value="20" min="0" max="100" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">5xx Weight</label>
+                <input id="weight-5xx" type="number" value="10" min="0" max="100" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-700/50 pt-4">
+          <label class="flex items-center space-x-3 mb-4 cursor-pointer">
+            <input id="enable-timeout" type="checkbox" class="w-4 h-4 text-purple-600 bg-gray-800 border-gray-600 rounded focus:ring-purple-500">
+            <span class="text-sm font-medium">Enable Timeout Simulation</span>
+            <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
+          </label>
+          
+          <div id="timeout-config" class="hidden bg-gray-800/30 rounded-xl p-4">
+            <label class="block text-sm text-gray-300 mb-2">Timeout Duration (ms)</label>
+            <input id="timeout-duration" type="number" value="5000" min="100" max="60000"
+                   class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-sm">
+          </div>
+        </div>
+
+        <button onclick="applyEndpointConfig()" 
+                class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl px-6 py-3 text-sm transition shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center space-x-2">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Apply Configuration</span>
+        </button>
+      </div>
+      
+      <div id="endpoint-config-status" class="text-sm mt-4"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Other tabs will be similarly modernized... -->
+<div id="content-bulk-create" class="tab-content hidden">
+  <!-- Bulk Creation Interface -->
+  <div class="space-y-8">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-2xl font-bold bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent">
+          Bulk Endpoint Creation
+        </h2>
+        <p class="text-gray-400 mt-1">Create thousands of webhook endpoints with custom configurations</p>
+      </div>
+      <div class="flex items-center space-x-2 glass rounded-full px-3 py-1">
+        <div class="status-indicator bg-green-400"></div>
+        <span class="text-sm">Ready to Create</span>
+      </div>
+    </div>
+
+    <!-- Creation Form -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Basic Configuration -->
+      <div class="lg:col-span-2">
+        <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover">
+          <div class="flex items-center space-x-3 mb-6">
+            <div class="p-2 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-white"></i>
+            </div>
+            <h3 class="text-xl font-semibold">Endpoint Configuration</h3>
+          </div>
+
+          <div class="space-y-6">
+            <!-- Basic Settings -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Number of Endpoints</label>
+                <input type="number" id="bulk-count" value="100" min="1" max="100000" 
+                       class="w-full px-4 py-2 glass rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none transition text-white">
+                <p class="text-xs text-gray-500 mt-1">Up to 100,000 endpoints supported</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Base Path</label>
+                <input type="text" id="bulk-base-path" value="test-endpoint" 
+                       class="w-full px-4 py-2 glass rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none transition text-white">
+                <p class="text-xs text-gray-500 mt-1">Endpoints will be named: base-path-1, base-path-2...</p>
+              </div>
+            </div>
+
+            <!-- Default Response Configuration -->
+            <div class="border-t border-gray-700/50 pt-6">
+              <h4 class="text-lg font-medium mb-4 flex items-center space-x-2">
+                <i data-lucide="settings" class="w-4 h-4 text-blue-400"></i>
+                <span>Default Response Configuration</span>
+              </h4>
+              
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-300 mb-2">Response Code</label>
+                  <select id="bulk-response-code" class="w-full px-4 py-2 glass rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none transition text-white bg-gray-800">
+                    <option value="200">200 - OK</option>
+                    <option value="201">201 - Created</option>
+                    <option value="400">400 - Bad Request</option>
+                    <option value="401">401 - Unauthorized</option>
+                    <option value="404">404 - Not Found</option>
+                    <option value="429">429 - Rate Limited</option>
+                    <option value="500">500 - Server Error</option>
+                    <option value="502">502 - Bad Gateway</option>
+                    <option value="503">503 - Service Unavailable</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-300 mb-2">Min Response Time (ms)</label>
+                  <input type="number" id="bulk-min-time" value="100" min="0" max="30000"
+                         class="w-full px-4 py-2 glass rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none transition text-white">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-300 mb-2">Max Response Time (ms)</label>
+                  <input type="number" id="bulk-max-time" value="500" min="0" max="30000"
+                         class="w-full px-4 py-2 glass rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none transition text-white">
+                </div>
+              </div>
+            </div>
+
+            <!-- Advanced Options -->
+            <div class="border-t border-gray-700/50 pt-6">
+              <h4 class="text-lg font-medium mb-4 flex items-center space-x-2">
+                <i data-lucide="zap" class="w-4 h-4 text-purple-400"></i>
+                <span>Advanced Options</span>
+              </h4>
+              
+              <div class="space-y-4">
+                <!-- Randomness Configuration -->
+                <div class="glass p-4 rounded-lg border border-gray-700/30">
+                  <div class="flex items-center space-x-2 mb-3">
+                    <input type="checkbox" id="bulk-enable-randomness" class="rounded text-blue-600 focus:ring-blue-500">
+                    <label class="text-sm font-medium text-gray-300">Enable Response Randomness</label>
+                  </div>
+                  <div id="bulk-randomness-config" class="hidden space-y-3">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Success Code (Weight %)</label>
+                        <div class="flex space-x-2">
+                          <select id="bulk-random-success" class="flex-1 px-2 py-1 glass rounded text-xs text-white bg-gray-800">
+                            <option value="200">200</option>
+                            <option value="201">201</option>
+                          </select>
+                          <input type="number" id="bulk-random-success-weight" value="70" min="0" max="100" class="w-16 px-2 py-1 glass rounded text-xs text-white">
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Error Code (Weight %)</label>
+                        <div class="flex space-x-2">
+                          <select id="bulk-random-error1" class="flex-1 px-2 py-1 glass rounded text-xs text-white bg-gray-800">
+                            <option value="400">400</option>
+                            <option value="429">429</option>
+                            <option value="500">500</option>
+                          </select>
+                          <input type="number" id="bulk-random-error1-weight" value="20" min="0" max="100" class="w-16 px-2 py-1 glass rounded text-xs text-white">
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Failure Code (Weight %)</label>
+                        <div class="flex space-x-2">
+                          <select id="bulk-random-error2" class="flex-1 px-2 py-1 glass rounded text-xs text-white bg-gray-800">
+                            <option value="503" selected>503</option>
+                            <option value="502">502</option>
+                            <option value="504">504</option>
+                          </select>
+                          <input type="number" id="bulk-random-error2-weight" value="10" min="0" max="100" class="w-16 px-2 py-1 glass rounded text-xs text-white">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Success Rate Configuration -->
+                <div class="glass p-4 rounded-lg border border-gray-700/30">
+                  <div class="flex items-center space-x-2 mb-3">
+                    <input type="checkbox" id="bulk-enable-success-rate" class="rounded text-blue-600 focus:ring-blue-500">
+                    <label class="text-sm font-medium text-gray-300">Intermittent Failure Mode</label>
+                  </div>
+                  <div id="bulk-success-rate-config" class="hidden">
+                    <div class="flex items-center space-x-4">
+                      <div class="flex-1">
+                        <label class="block text-xs text-gray-400 mb-1">Success Rate</label>
+                        <input type="range" id="bulk-success-rate" min="0" max="1" step="0.1" value="0.8" 
+                               class="w-full accent-blue-500" oninput="document.getElementById('success-rate-value').textContent = Math.round(this.value * 100) + '%'">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                          <span>0%</span>
+                          <span id="success-rate-value">80%</span>
+                          <span>100%</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Failure Code</label>
+                        <select id="bulk-failure-code" class="px-3 py-1 glass rounded text-sm text-white bg-gray-800">
+                          <option value="500">500</option>
+                          <option value="503">503</option>
+                          <option value="429">429</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Custom Response Body -->
+            <div class="border-t border-gray-700/50 pt-6">
+              <div class="flex items-center space-x-2 mb-3">
+                <input type="checkbox" id="bulk-enable-custom-body" class="rounded text-blue-600 focus:ring-blue-500">
+                <label class="text-sm font-medium text-gray-300">Custom Response Body</label>
+              </div>
+              <div id="bulk-custom-body-config" class="hidden">
+                <textarea id="bulk-response-body" rows="4" placeholder='{"message": "Custom response", "endpoint": "{{endpoint_id}}", "timestamp": "{{timestamp}}"}'
+                          class="w-full px-4 py-3 glass rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none transition text-white font-mono text-sm resize-none"></textarea>
+                <p class="text-xs text-gray-500 mt-2">Use {{endpoint_id}} and {{timestamp}} for dynamic values</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview & Actions -->
+      <div class="space-y-6">
+        
+        <!-- Creation Summary -->
+        <div class="glass rounded-2xl p-6 border border-gray-700/50">
+          <h3 class="text-lg font-semibold mb-4 flex items-center space-x-2">
+            <i data-lucide="eye" class="w-4 h-4 text-blue-400"></i>
+            <span>Creation Preview</span>
+          </h3>
+          
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-400">Endpoints to create:</span>
+              <span id="preview-count" class="font-medium">100</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">Base path:</span>
+              <span id="preview-base-path" class="font-mono text-blue-400">test-endpoint</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">Response code:</span>
+              <span id="preview-response-code" class="font-medium">200</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">Response time:</span>
+              <span id="preview-response-time" class="font-medium">100-500ms</span>
+            </div>
+            <div id="preview-randomness" class="hidden">
+              <div class="text-xs text-purple-400 mt-2 p-2 glass rounded">
+                <i data-lucide="shuffle" class="w-3 h-3 inline mr-1"></i>
+                Randomness enabled
+              </div>
+            </div>
+            <div id="preview-success-rate" class="hidden">
+              <div class="text-xs text-orange-400 mt-2 p-2 glass rounded">
+                <i data-lucide="activity" class="w-3 h-3 inline mr-1"></i>
+                <span id="preview-success-rate-text">80% success rate</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="mt-4 pt-4 border-t border-gray-700/50">
+            <div class="text-xs text-gray-500">Sample endpoints:</div>
+            <div id="preview-endpoints" class="mt-2 space-y-1 font-mono text-xs">
+              <div class="text-gray-400">test-endpoint-1</div>
+              <div class="text-gray-400">test-endpoint-2</div>
+              <div class="text-gray-400">test-endpoint-3</div>
+              <div class="text-gray-400">...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memory Warning -->
+        <div id="memory-warning" class="hidden glass rounded-2xl p-4 border border-yellow-600/50 bg-yellow-900/10">
+          <div class="flex items-start space-x-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-400 mt-0.5"></i>
+            <div>
+              <h4 class="text-sm font-medium text-yellow-300">High Memory Usage Warning</h4>
+              <p class="text-xs text-yellow-200/80 mt-1">
+                Creating more than 10,000 endpoints may consume significant memory. Monitor system resources.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="space-y-3">
+          <button onclick="createBulkEndpoints()" id="bulk-create-btn" 
+                  class="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-500 hover:to-teal-500 
+                         px-6 py-3 rounded-lg font-semibold transition shadow-lg hover:shadow-xl 
+                         flex items-center justify-center space-x-2">
+            <i data-lucide="rocket" class="w-4 h-4"></i>
+            <span>Create Endpoints</span>
+          </button>
+          
+          <button onclick="clearBulkForm()" 
+                  class="w-full glass border border-gray-600 hover:bg-white/10 
+                         px-6 py-2 rounded-lg font-medium transition 
+                         flex items-center justify-center space-x-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Reset Form</span>
+          </button>
+        </div>
+
+        <!-- Creation Status -->
+        <div id="bulk-creation-status" class="hidden glass rounded-2xl p-4 border border-gray-700/50">
+          <div class="flex items-center space-x-3 mb-3">
+            <div id="creation-spinner" class="w-5 h-5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+            <span class="font-medium">Creating endpoints...</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm">
+              <span>Progress:</span>
+              <span id="creation-progress">0/100</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-2">
+              <div id="creation-progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Recent Creations -->
+    <div id="recent-bulk-creations" class="glass rounded-2xl p-6 border border-gray-700/50">
+      <h3 class="text-lg font-semibold mb-4 flex items-center space-x-2">
+        <i data-lucide="history" class="w-4 h-4 text-green-400"></i>
+        <span>Recent Bulk Creations</span>
+      </h3>
+      <div id="recent-creations-list" class="space-y-2">
+        <div class="text-sm text-gray-500 text-center py-4">No bulk creations yet</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="content-edge-testing" class="tab-content hidden">
+  <div class="text-center py-12">
+    <i data-lucide="beaker" class="w-16 h-16 text-gray-400 mx-auto mb-4"></i>
+    <h3 class="text-xl font-semibold text-gray-300 mb-2">Edge Case Testing</h3>
+    <p class="text-gray-500">Advanced edge case testing controls coming soon...</p>
+  </div>
+</div>
+
+<div id="content-analytics" class="tab-content hidden">
+  <!-- Analytics Dashboard -->
+  <div class="space-y-8">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+          Analytics Dashboard
+        </h2>
+        <p class="text-gray-400 mt-1">Real-time performance metrics and endpoint analytics</p>
+      </div>
+      <div class="flex items-center space-x-3">
+        <button onclick="refreshAnalytics()" class="px-4 py-2 glass rounded-lg hover:bg-white/10 transition flex items-center space-x-2">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="text-sm">Refresh</span>
+        </button>
+        <div class="flex items-center space-x-2 glass rounded-full px-3 py-1">
+          <div class="status-indicator bg-green-400 pulse-green"></div>
+          <span class="text-sm">Live Data</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key Metrics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      
+      <!-- Total Endpoints -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover metric-card">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="p-2 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-lg">
+            <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+          </div>
+          <h3 class="font-semibold text-gray-300">Total Endpoints</h3>
+        </div>
+        <div class="text-2xl font-bold text-white" id="metric-total-endpoints">0</div>
+        <div class="text-xs text-gray-400 mt-1">
+          <span id="metric-active-endpoints">0 active</span> • 
+          <span id="metric-configured-endpoints">0 configured</span>
+        </div>
+      </div>
+
+      <!-- Total Requests -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover metric-card">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="p-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg">
+            <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+          </div>
+          <h3 class="font-semibold text-gray-300">Total Requests</h3>
+        </div>
+        <div class="text-2xl font-bold text-white" id="metric-total-requests">0</div>
+        <div class="text-xs text-gray-400 mt-1">
+          <span id="metric-requests-today">0 today</span> • 
+          <span id="metric-requests-per-sec">0/sec avg</span>
+        </div>
+      </div>
+
+      <!-- Success Rate -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover metric-card">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="p-2 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg">
+            <i data-lucide="check-circle" class="w-5 h-5 text-white"></i>
+          </div>
+          <h3 class="font-semibold text-gray-300">Success Rate</h3>
+        </div>
+        <div class="text-2xl font-bold text-white" id="metric-success-rate">0%</div>
+        <div class="flex items-center mt-2">
+          <div class="flex-1 bg-gray-700 rounded-full h-1.5">
+            <div id="success-rate-bar" class="bg-green-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span class="text-xs text-gray-400 ml-2" id="success-count">0/0</span>
+        </div>
+      </div>
+
+      <!-- Average Response Time -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50 card-hover metric-card">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="p-2 bg-gradient-to-r from-orange-500 to-red-500 rounded-lg">
+            <i data-lucide="clock" class="w-5 h-5 text-white"></i>
+          </div>
+          <h3 class="font-semibold text-gray-300">Avg Response Time</h3>
+        </div>
+        <div class="text-2xl font-bold text-white" id="metric-avg-response-time">0ms</div>
+        <div class="text-xs text-gray-400 mt-1">
+          <span id="metric-min-response-time">min: 0ms</span> • 
+          <span id="metric-max-response-time">max: 0ms</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts and Detailed Analytics -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      
+      <!-- Response Code Distribution -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-lg font-semibold flex items-center space-x-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-purple-400"></i>
+            <span>Response Code Distribution</span>
+          </h3>
+          <select id="analytics-timerange" class="px-3 py-1 glass rounded text-sm text-white bg-gray-800">
+            <option value="1h">Last Hour</option>
+            <option value="24h" selected>Last 24 Hours</option>
+            <option value="7d">Last 7 Days</option>
+          </select>
+        </div>
+        
+        <div id="response-code-chart" class="space-y-3">
+          <!-- Response code bars will be dynamically populated -->
+          <div class="text-sm text-gray-500 text-center py-8">Loading response data...</div>
+        </div>
+      </div>
+
+      <!-- Top Endpoints by Traffic -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50">
+        <h3 class="text-lg font-semibold mb-6 flex items-center space-x-2">
+          <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
+          <span>Top Endpoints by Traffic</span>
+        </h3>
+        
+        <div id="top-endpoints-list" class="space-y-3">
+          <!-- Top endpoints will be populated -->
+          <div class="text-sm text-gray-500 text-center py-8">Loading endpoint data...</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Request Timeline and Error Analysis -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Request Timeline -->
+      <div class="lg:col-span-2 glass rounded-2xl p-6 border border-gray-700/50">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-lg font-semibold flex items-center space-x-2">
+            <i data-lucide="activity" class="w-4 h-4 text-green-400"></i>
+            <span>Request Timeline</span>
+          </h3>
+          <div class="flex items-center space-x-2">
+            <button onclick="toggleTimelineAutoRefresh()" id="timeline-auto-refresh" 
+                    class="px-3 py-1 glass rounded text-xs hover:bg-white/10 transition">
+              <i data-lucide="play" class="w-3 h-3 inline mr-1"></i>
+              Auto-refresh
+            </button>
+          </div>
+        </div>
+        
+        <div id="request-timeline" class="h-64 overflow-y-auto space-y-2">
+          <!-- Recent requests will be shown here -->
+          <div class="text-sm text-gray-500 text-center py-8">Loading recent requests...</div>
+        </div>
+      </div>
+
+      <!-- Error Analysis -->
+      <div class="glass rounded-2xl p-6 border border-gray-700/50">
+        <h3 class="text-lg font-semibold mb-6 flex items-center space-x-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-red-400"></i>
+          <span>Error Analysis</span>
+        </h3>
+        
+        <div class="space-y-4">
+          <!-- Error rate gauge -->
+          <div class="text-center">
+            <div class="text-2xl font-bold" id="error-rate-percentage">0%</div>
+            <div class="text-xs text-gray-400">Error Rate</div>
+            <div class="mt-2 flex justify-center">
+              <div class="w-16 h-16 relative">
+                <svg class="w-16 h-16 transform -rotate-90" viewBox="0 0 36 36">
+                  <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="100, 100" class="text-gray-700"/>
+                  <path id="error-rate-circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0, 100" class="text-red-500 transition-all duration-1000"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error breakdown -->
+          <div id="error-breakdown" class="space-y-2">
+            <!-- Error types will be populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Resources -->
+    <div class="glass rounded-2xl p-6 border border-gray-700/50">
+      <h3 class="text-lg font-semibold mb-6 flex items-center space-x-2">
+        <i data-lucide="server" class="w-4 h-4 text-cyan-400"></i>
+        <span>System Resources</span>
+      </h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Memory Usage -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm text-gray-300">Memory Usage</span>
+            <span class="text-sm font-medium" id="memory-usage-text">0 MB</span>
+          </div>
+          <div class="w-full bg-gray-700 rounded-full h-2">
+            <div id="memory-usage-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            <span id="memory-endpoints-count">0 endpoints</span> • 
+            <span id="memory-configs-count">0 configs</span>
+          </div>
+        </div>
+
+        <!-- Request Queue -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm text-gray-300">Request Queue</span>
+            <span class="text-sm font-medium" id="queue-length">0</span>
+          </div>
+          <div class="w-full bg-gray-700 rounded-full h-2">
+            <div id="queue-usage-bar" class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            Processing: <span id="processing-requests">0</span>
+          </div>
+        </div>
+
+        <!-- Uptime -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm text-gray-300">Server Uptime</span>
+            <span class="text-sm font-medium" id="server-uptime">0h 0m</span>
+          </div>
+          <div class="w-full bg-gray-700 rounded-full h-2">
+            <div class="bg-purple-500 h-2 rounded-full" style="width: 100%"></div>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            Started: <span id="server-start-time">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+</div>
+
+</div>
+
+<script>
+// Initialize Lucide icons
+lucide.createIcons();
+
+// Global variables
+let currentTab = 'legacy';
+let currentOffset = 0;
+let currentLimit = 25;
+
+function escapeHtml(unsafe) {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// Modern Tab Switching
+function switchTab(tab) {
+  // Update tab buttons with modern styling
+  document.querySelectorAll('[id^="tab-"]').forEach(el => {
+    el.classList.remove('tab-active');
+    el.classList.add('tab-inactive');
+  });
+  
+  const activeTab = document.getElementById(`tab-${tab}`);
+  activeTab.classList.remove('tab-inactive');
+  activeTab.classList.add('tab-active');
+
+  // Update content with fade animation
+  document.querySelectorAll('.tab-content').forEach(el => {
+    el.classList.add('hidden');
+    el.classList.remove('fade-in');
+  });
+  
+  const content = document.getElementById(`content-${tab}`);
+  content.classList.remove('hidden');
+  // Trigger reflow for animation
+  content.offsetHeight;
+  content.classList.add('fade-in');
+  
+  currentTab = tab;
+  
+  // Load tab-specific data
+  if (tab === 'endpoints') {
+    loadEndpoints(0);
+  } else if (tab === 'analytics') {
+    refreshAnalytics();
+  }
+}
+
+// Enhanced Legacy Functions
+async function applyConfig() {
+  const whId = document.getElementById('wh-id').value;
+  const whCode = document.getElementById('wh-code').value;
+  const whDur = document.getElementById('wh-dur').value;
+  const statusEl = document.getElementById('config-status');
+
+  // Show loading state
+  statusEl.innerHTML = '<div class="flex items-center space-x-2 text-blue-400"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Applying configuration...</span></div>';
+  lucide.createIcons();
+
+  try {
+    await fetch(`/qa/api/v3.0/webhooks/config/${whId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ response_code: parseInt(whCode) })
+    });
+
+    if (parseInt(whDur) > 0) {
+      await fetch(`/qa/api/v3.0/webhooks/schedule/${whId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'simple',
+          status_code: parseInt(whCode),
+          duration_seconds: parseInt(whDur) * 60
+        })
+      });
+      statusEl.innerHTML = `<div class="flex items-center space-x-2 text-green-400"><i data-lucide="check-circle" class="w-4 h-4"></i><span>Applied ${escapeHtml(whCode)} to ${escapeHtml(whId)} for ${escapeHtml(whDur)} minutes</span></div>`;
+    } else {
+      statusEl.innerHTML = `<div class="flex items-center space-x-2 text-green-400"><i data-lucide="check-circle" class="w-4 h-4"></i><span>Set ${escapeHtml(whId)} to permanent ${escapeHtml(whCode)}</span></div>`;
+    }
+  } catch (e) {
+    statusEl.innerHTML = `<div class="flex items-center space-x-2 text-red-400"><i data-lucide="alert-circle" class="w-4 h-4"></i><span>Error: ${escapeHtml(e.message)}</span></div>`;
+  }
+  
+  lucide.createIcons();
+}
+
+async function applyGracePreset(preset) {
+  const whId = document.getElementById('wh-id').value;
+  const statusEl = document.getElementById('config-status');
+  
+  const presets = {
+    normal: { response_code: 200 },
+    degraded: { response_code: 429 },
+    failure: { response_code: 503 },
+    intermittent: { response_code: 200, success_rate: 0.5, failure_code: 500 }
+  };
+
+  try {
+    await fetch(`/qa/api/v3.0/webhooks/config/${whId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(presets[preset])
+    });
+    statusEl.innerHTML = `<div class="flex items-center space-x-2 text-green-400"><i data-lucide="zap" class="w-4 h-4"></i><span>Applied ${escapeHtml(preset)} preset to ${escapeHtml(whId)}</span></div>`;
+  } catch (e) {
+    statusEl.innerHTML = `<div class="flex items-center space-x-2 text-red-400"><i data-lucide="alert-circle" class="w-4 h-4"></i><span>Error: ${escapeHtml(e.message)}</span></div>`;
+  }
+  
+  lucide.createIcons();
+}
+
+// Dynamic Endpoints Functions
+async function loadEndpoints(offset = 0) {
+  const filter = document.getElementById('endpoint-filter').value;
+  const limit = parseInt(document.getElementById('endpoint-limit').value);
+  
+  currentOffset = offset;
+  currentLimit = limit;
+  
+  try {
+    let url = `/qa/api/v3.0/endpoints?offset=${offset}&limit=${limit}&include_config=false`;
+    if (filter) {
+      url += `&filter_prefix=${encodeURIComponent(filter)}`;
+    }
+    
+    const response = await fetch(url);
+    const data = await response.json();
+    
+    // Update pagination
+    const pagination = document.getElementById('endpoint-pagination');
+    const info = document.getElementById('endpoint-info');
+    const prevBtn = document.getElementById('endpoint-prev');
+    const nextBtn = document.getElementById('endpoint-next');
+    
+    if (data.pagination.total_count > 0) {
+      pagination.classList.remove('hidden');
+      info.textContent = `${data.pagination.offset + 1}-${data.pagination.offset + data.pagination.returned_count} of ${data.pagination.filtered_count}`;
+      prevBtn.disabled = data.pagination.offset === 0;
+      nextBtn.disabled = !data.pagination.has_more;
+      
+      // Update total count badge
+      document.getElementById('endpoint-total').textContent = `${data.pagination.total_count} endpoints`;
+    } else {
+      pagination.classList.add('hidden');
+    }
+    
+    // Update endpoints list with modern styling
+    const list = document.getElementById('endpoints-list');
+    if (data.endpoints.length === 0) {
+      list.innerHTML = `
+        <div class="text-center py-8">
+          <i data-lucide="search-x" class="w-8 h-8 text-gray-400 mx-auto mb-2"></i>
+          <p class="text-gray-500">No endpoints found</p>
+        </div>
+      `;
+    } else {
+      list.innerHTML = data.endpoints.map(endpoint => `
+        <div onclick="selectEndpoint('${escapeHtml(endpoint.endpoint_id)}')" 
+             class="endpoint-item bg-gray-800/30 hover:bg-gray-700/50 border border-gray-700/50 hover:border-gray-600 rounded-xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg slide-in">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-sm text-white font-medium">${escapeHtml(endpoint.endpoint_id)}</span>
+            <div class="flex items-center space-x-2">
+              <span class="px-2 py-1 bg-blue-600/20 text-blue-400 text-xs rounded-full">${endpoint.request_count} requests</span>
+              <i data-lucide="external-link" class="w-4 h-4 text-gray-400"></i>
+            </div>
+          </div>
+          <div class="text-xs text-gray-400 font-mono">${endpoint.url}</div>
+        </div>
+      `).join('');
+    }
+    
+    lucide.createIcons();
+  } catch (e) {
+    document.getElementById('endpoints-list').innerHTML = `
+      <div class="text-center py-8">
+        <i data-lucide="alert-triangle" class="w-8 h-8 text-red-400 mx-auto mb-2"></i>
+        <p class="text-red-400">Error loading endpoints: ${e.message}</p>
+      </div>
+    `;
+    lucide.createIcons();
+  }
+}
+
+function selectEndpoint(endpointId) {
+  document.getElementById('selected-endpoint').value = endpointId;
+  
+  // Modern selection styling
+  document.querySelectorAll('.endpoint-item').forEach(el => {
+    el.classList.remove('ring-2', 'ring-purple-500', 'glow');
+  });
+  event.target.closest('.endpoint-item').classList.add('ring-2', 'ring-purple-500', 'glow');
+  
+  loadEndpointConfig(endpointId);
+}
+
+async function loadEndpointConfig(endpointId) {
+  try {
+    const response = await fetch(`/qa/api/v3.0/endpoints/${endpointId}/config`);
+    const data = await response.json();
+    
+    if (response.ok && data.config) {
+      const config = data.config;
+      
+      document.getElementById('endpoint-code').value = config.response_code || 200;
+      document.getElementById('endpoint-delay').value = config.delay_ms || 0;
+      document.getElementById('endpoint-time-min').value = config.response_time_min || 100;
+      document.getElementById('endpoint-time-max').value = config.response_time_max || 500;
+      
+      // Handle randomness
+      const randomnessEnabled = config.randomness && config.randomness.enabled;
+      document.getElementById('enable-randomness').checked = randomnessEnabled;
+      const randomnessConfig = document.getElementById('randomness-config');
+      
+      if (randomnessEnabled) {
+        randomnessConfig.classList.remove('hidden');
+        document.getElementById('weight-200').value = config.randomness.weights[0] || 70;
+        document.getElementById('weight-4xx').value = config.randomness.weights[1] || 20;
+        document.getElementById('weight-5xx').value = config.randomness.weights[2] || 10;
+      } else {
+        randomnessConfig.classList.add('hidden');
+      }
+      
+      // Handle timeout
+      const timeoutEnabled = config.timeout_enabled;
+      document.getElementById('enable-timeout').checked = timeoutEnabled;
+      const timeoutConfig = document.getElementById('timeout-config');
+      
+      if (timeoutEnabled) {
+        timeoutConfig.classList.remove('hidden');
+        document.getElementById('timeout-duration').value = config.timeout_duration || 5000;
+      } else {
+        timeoutConfig.classList.add('hidden');
+      }
+    }
+  } catch (e) {
+    console.error('Error loading endpoint config:', e);
+  }
+}
+
+async function applyEndpointConfig() {
+  const endpointId = document.getElementById('selected-endpoint').value;
+  const statusEl = document.getElementById('endpoint-config-status');
+  
+  if (!endpointId) {
+    statusEl.innerHTML = '<div class="flex items-center space-x-2 text-red-400"><i data-lucide="alert-circle" class="w-4 h-4"></i><span>Please select an endpoint first</span></div>';
+    lucide.createIcons();
+    return;
+  }
+  
+  const config = {
+    response_code: parseInt(document.getElementById('endpoint-code').value),
+    delay_ms: parseInt(document.getElementById('endpoint-delay').value),
+    response_time_min: parseInt(document.getElementById('endpoint-time-min').value),
+    response_time_max: parseInt(document.getElementById('endpoint-time-max').value),
+    timeout_enabled: document.getElementById('enable-timeout').checked,
+    timeout_duration: parseInt(document.getElementById('timeout-duration').value)
+  };
+  
+  // Add randomness config
+  if (document.getElementById('enable-randomness').checked) {
+    config.randomness = {
+      enabled: true,
+      status_codes: [200, 400, 500],
+      weights: [
+        parseInt(document.getElementById('weight-200').value),
+        parseInt(document.getElementById('weight-4xx').value),
+        parseInt(document.getElementById('weight-5xx').value)
+      ]
+    };
+  } else {
+    config.randomness = { enabled: false };
+  }
+  
+  // Show loading
+  statusEl.innerHTML = '<div class="flex items-center space-x-2 text-blue-400"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Applying configuration...</span></div>';
+  lucide.createIcons();
+  
+  try {
+    await fetch(`/qa/api/v3.0/endpoints/${endpointId}/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    
+    statusEl.innerHTML = `<div class="flex items-center space-x-2 text-green-400"><i data-lucide="check-circle" class="w-4 h-4"></i><span>Configuration applied to ${escapeHtml(endpointId)}</span></div>`;
+  } catch (e) {
+    statusEl.innerHTML = `<div class="flex items-center space-x-2 text-red-400"><i data-lucide="alert-circle" class="w-4 h-4"></i><span>Error: ${escapeHtml(e.message)}</span></div>`;
+  }
+  
+  lucide.createIcons();
+}
+
+// Toggle handlers
+document.getElementById('enable-randomness').addEventListener('change', function() {
+  const config = document.getElementById('randomness-config');
+  if (this.checked) {
+    config.classList.remove('hidden');
+  } else {
+    config.classList.add('hidden');
+  }
+});
+
+document.getElementById('enable-timeout').addEventListener('change', function() {
+  const config = document.getElementById('timeout-config');
+  if (this.checked) {
+    config.classList.remove('hidden');
+  } else {
+    config.classList.add('hidden');
+  }
+});
+
+// Utility functions
+function fmtTime(isoString) {
+  return new Date(isoString).toLocaleTimeString();
+}
+
+function codeClass(code) {
+  if (code >= 200 && code < 300) return 'code-2xx';
+  if (code >= 400 && code < 500) return 'code-4xx';
+  if (code >= 500) return 'code-5xx';
+  return '';
+}
+
+async function refreshLegacy() {
+  if (currentTab !== 'legacy') return;
+  
+  try {
+    const [stats, history] = await Promise.all([
+      fetch('/qa/api/v3.0/webhooks/stats').then(r => r.json()),
+      fetch(`/qa/api/v3.0/webhooks/history?limit=${currentLimit}&offset=${currentOffset}`).then(r => r.json())
+    ]);
+
+    // Update request count badge
+    document.getElementById('request-count').textContent = stats.total_webhooks || 0;
+
+    // Update requests table with modern styling
+    const table = document.getElementById('requests-table');
+    if (history.webhooks && history.webhooks.length === 0) {
+      table.innerHTML = '<tr><td colspan="5" class="py-8 text-center"><div class="flex flex-col items-center"><i data-lucide="inbox" class="w-8 h-8 text-gray-500 mb-2"></i><span class="text-gray-500">No requests yet</span></div></td></tr>';
+    } else if (history.webhooks) {
+      table.innerHTML = history.webhooks.map(w => `
+        <tr class="border-b border-gray-700/30 hover:bg-gray-700/20 transition">
+          <td class="py-3 pr-4 text-gray-400">${fmtTime(w.timestamp)}</td>
+          <td class="py-3 pr-4 font-mono text-sm">${escapeHtml(w.webhook_id)}</td>
+          <td class="py-3 pr-4">
+            <span class="px-2 py-1 bg-gray-700 text-gray-300 text-xs rounded-full">${escapeHtml(w.method)}</span>
+          </td>
+          <td class="py-3 pr-4">
+            <span class="font-bold ${codeClass(w.response_code)} px-2 py-1 rounded">${w.response_code}</span>
+          </td>
+          <td class="py-3 pr-4 text-gray-400">${escapeHtml(w.response_source)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Update pagination controls
+    updatePaginationInfo(history);
+
+    // Update connection status
+    const statusEl = document.getElementById('server-status');
+    statusEl.innerHTML = '<div class="status-indicator bg-green-400 pulse-green"></div><span class="text-sm font-medium">Connected</span>';
+    
+    lucide.createIcons();
+  } catch (e) {
+    const statusEl = document.getElementById('server-status');
+    statusEl.innerHTML = '<div class="status-indicator bg-red-400"></div><span class="text-sm font-medium">Disconnected</span>';
+  }
+}
+
+// Theme toggle (placeholder)
+function toggleTheme() {
+  // Future implementation for theme switching
+  console.log('Theme toggle clicked');
+}
+
+// Bulk Creation Functions
+async function createBulkEndpoints() {
+  const button = document.getElementById('bulk-create-btn');
+  const statusDiv = document.getElementById('bulk-creation-status');
+  const progressBar = document.getElementById('creation-progress-bar');
+  const progressText = document.getElementById('creation-progress');
+  
+  // Gather form data
+  const count = parseInt(document.getElementById('bulk-count').value);
+  const basePath = document.getElementById('bulk-base-path').value.trim();
+  const responseCode = parseInt(document.getElementById('bulk-response-code').value);
+  const minTime = parseInt(document.getElementById('bulk-min-time').value);
+  const maxTime = parseInt(document.getElementById('bulk-max-time').value);
+  
+  // Validate inputs
+  if (!basePath || count <= 0) {
+    alert('Please enter valid base path and count values');
+    return;
+  }
+  
+  // Build default config
+  const defaultConfig = {
+    response_code: responseCode,
+    response_time_min: minTime,
+    response_time_max: maxTime
+  };
+  
+  // Add advanced options if enabled
+  const enableRandomness = document.getElementById('bulk-enable-randomness').checked;
+  if (enableRandomness) {
+    const successCode = parseInt(document.getElementById('bulk-random-success').value);
+    const successWeight = parseInt(document.getElementById('bulk-random-success-weight').value);
+    const error1Code = parseInt(document.getElementById('bulk-random-error1').value);
+    const error1Weight = parseInt(document.getElementById('bulk-random-error1-weight').value);
+    const error2Code = parseInt(document.getElementById('bulk-random-error2').value);
+    const error2Weight = parseInt(document.getElementById('bulk-random-error2-weight').value);
+    
+    defaultConfig.randomness = {
+      enabled: true,
+      status_codes: [successCode, error1Code, error2Code],
+      weights: [successWeight, error1Weight, error2Weight]
+    };
+  }
+  
+  const enableSuccessRate = document.getElementById('bulk-enable-success-rate').checked;
+  if (enableSuccessRate) {
+    const successRate = parseFloat(document.getElementById('bulk-success-rate').value);
+    const failureCode = parseInt(document.getElementById('bulk-failure-code').value);
+    
+    defaultConfig.success_rate = successRate;
+    defaultConfig.failure_code = failureCode;
+  }
+  
+  const enableCustomBody = document.getElementById('bulk-enable-custom-body').checked;
+  if (enableCustomBody) {
+    const customBody = document.getElementById('bulk-response-body').value.trim();
+    if (customBody) {
+      try {
+        defaultConfig.response_body = JSON.parse(customBody);
+      } catch (e) {
+        defaultConfig.response_body = { message: customBody };
+      }
+    }
+  }
+  
+  // Show progress
+  button.disabled = true;
+  button.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Creating...</span>';
+  statusDiv.classList.remove('hidden');
+  progressBar.style.width = '0%';
+  progressText.textContent = `0/${count}`;
+  
+  try {
+    // Make API call
+    const response = await fetch('/qa/api/v3.0/endpoints/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        count: count,
+        base_path: basePath,
+        default_config: defaultConfig
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const result = await response.json();
+    
+    // Simulate progress for better UX
+    for (let i = 1; i <= count; i++) {
+      await new Promise(resolve => setTimeout(resolve, Math.max(1, 2000 / count)));
+      const progress = (i / count) * 100;
+      progressBar.style.width = `${progress}%`;
+      progressText.textContent = `${i}/${count}`;
+    }
+    
+    // Success
+    progressBar.classList.remove('bg-blue-500');
+    progressBar.classList.add('bg-green-500');
+    
+    // Add to recent creations
+    addRecentCreation({
+      timestamp: new Date().toISOString(),
+      count: count,
+      basePath: basePath,
+      config: defaultConfig
+    });
+    
+    // Reset form after success
+    setTimeout(() => {
+      statusDiv.classList.add('hidden');
+      button.disabled = false;
+      button.innerHTML = '<i data-lucide="rocket" class="w-4 h-4"></i><span>Create Endpoints</span>';
+      lucide.createIcons();
+      
+      // Refresh endpoints tab if it's active
+      if (currentTab === 'endpoints') {
+        loadEndpoints();
+      }
+    }, 2000);
+    
+  } catch (error) {
+    console.error('Bulk creation failed:', error);
+    progressBar.classList.remove('bg-blue-500');
+    progressBar.classList.add('bg-red-500');
+    
+    setTimeout(() => {
+      statusDiv.classList.add('hidden');
+      button.disabled = false;
+      button.innerHTML = '<i data-lucide="rocket" class="w-4 h-4"></i><span>Create Endpoints</span>';
+      lucide.createIcons();
+      alert(`Creation failed: ${error.message}`);
+    }, 2000);
+  }
+}
+
+function clearBulkForm() {
+  // Reset basic fields
+  document.getElementById('bulk-count').value = '100';
+  document.getElementById('bulk-base-path').value = 'test-endpoint';
+  document.getElementById('bulk-response-code').value = '200';
+  document.getElementById('bulk-min-time').value = '100';
+  document.getElementById('bulk-max-time').value = '500';
+  
+  // Reset advanced options
+  document.getElementById('bulk-enable-randomness').checked = false;
+  document.getElementById('bulk-randomness-config').classList.add('hidden');
+  
+  document.getElementById('bulk-enable-success-rate').checked = false;
+  document.getElementById('bulk-success-rate-config').classList.add('hidden');
+  
+  document.getElementById('bulk-enable-custom-body').checked = false;
+  document.getElementById('bulk-custom-body-config').classList.add('hidden');
+  document.getElementById('bulk-response-body').value = '';
+  
+  // Reset randomness values
+  document.getElementById('bulk-random-success').value = '200';
+  document.getElementById('bulk-random-success-weight').value = '70';
+  document.getElementById('bulk-random-error1').value = '400';
+  document.getElementById('bulk-random-error1-weight').value = '20';
+  document.getElementById('bulk-random-error2').value = '503';
+  document.getElementById('bulk-random-error2-weight').value = '10';
+  
+  // Reset success rate values
+  document.getElementById('bulk-success-rate').value = '0.8';
+  document.getElementById('success-rate-value').textContent = '80%';
+  document.getElementById('bulk-failure-code').value = '500';
+  
+  // Update preview
+  updateBulkPreview();
+}
+
+function updateBulkPreview() {
+  const count = parseInt(document.getElementById('bulk-count').value) || 100;
+  const basePath = document.getElementById('bulk-base-path').value.trim() || 'test-endpoint';
+  const responseCode = document.getElementById('bulk-response-code').value;
+  const minTime = parseInt(document.getElementById('bulk-min-time').value) || 100;
+  const maxTime = parseInt(document.getElementById('bulk-max-time').value) || 500;
+  
+  // Update preview elements
+  document.getElementById('preview-count').textContent = count.toLocaleString();
+  document.getElementById('preview-base-path').textContent = basePath;
+  document.getElementById('preview-response-code').textContent = responseCode;
+  document.getElementById('preview-response-time').textContent = `${minTime}-${maxTime}ms`;
+  
+  // Update sample endpoints
+  const samplesDiv = document.getElementById('preview-endpoints');
+  samplesDiv.innerHTML = `
+    <div class="text-gray-400">${basePath}-1</div>
+    <div class="text-gray-400">${basePath}-2</div>
+    <div class="text-gray-400">${basePath}-3</div>
+    <div class="text-gray-400">...</div>
+    <div class="text-gray-400">${basePath}-${count}</div>
+  `;
+  
+  // Show/hide advanced option indicators
+  const enableRandomness = document.getElementById('bulk-enable-randomness').checked;
+  const enableSuccessRate = document.getElementById('bulk-enable-success-rate').checked;
+  
+  const randomnessPreview = document.getElementById('preview-randomness');
+  const successRatePreview = document.getElementById('preview-success-rate');
+  
+  if (enableRandomness) {
+    randomnessPreview.classList.remove('hidden');
+  } else {
+    randomnessPreview.classList.add('hidden');
+  }
+  
+  if (enableSuccessRate) {
+    const successRate = Math.round(parseFloat(document.getElementById('bulk-success-rate').value) * 100);
+    document.getElementById('preview-success-rate-text').textContent = `${successRate}% success rate`;
+    successRatePreview.classList.remove('hidden');
+  } else {
+    successRatePreview.classList.add('hidden');
+  }
+  
+  // Show memory warning for large counts
+  const memoryWarning = document.getElementById('memory-warning');
+  if (count > 10000) {
+    memoryWarning.classList.remove('hidden');
+  } else {
+    memoryWarning.classList.add('hidden');
+  }
+}
+
+function addRecentCreation(creation) {
+  const listDiv = document.getElementById('recent-creations-list');
+  
+  // Remove "no creations" message
+  if (listDiv.querySelector('.text-center')) {
+    listDiv.innerHTML = '';
+  }
+  
+  const creationDiv = document.createElement('div');
+  creationDiv.className = 'glass p-3 rounded-lg border border-gray-700/30 slide-in';
+  
+  const timeStr = new Date(creation.timestamp).toLocaleTimeString();
+  const configSummary = creation.config.randomness ? 'Random responses' : 
+                       creation.config.success_rate ? `${Math.round(creation.config.success_rate * 100)}% success rate` :
+                       `${creation.config.response_code} responses`;
+  
+  creationDiv.innerHTML = `
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="font-medium text-sm">${creation.count.toLocaleString()} endpoints created</div>
+        <div class="text-xs text-gray-400">Base: ${creation.basePath} • ${configSummary}</div>
+      </div>
+      <div class="text-xs text-gray-500">${timeStr}</div>
+    </div>
+  `;
+  
+  // Add to top of list
+  listDiv.insertBefore(creationDiv, listDiv.firstChild);
+  
+  // Limit to 5 recent items
+  while (listDiv.children.length > 5) {
+    listDiv.removeChild(listDiv.lastChild);
+  }
+}
+
+// Event listeners for bulk creation
+document.addEventListener('DOMContentLoaded', function() {
+  // Real-time preview updates
+  const previewFields = ['bulk-count', 'bulk-base-path', 'bulk-response-code', 'bulk-min-time', 'bulk-max-time'];
+  previewFields.forEach(id => {
+    document.getElementById(id).addEventListener('input', updateBulkPreview);
+  });
+  
+  // Checkbox toggles
+  document.getElementById('bulk-enable-randomness').addEventListener('change', function() {
+    const config = document.getElementById('bulk-randomness-config');
+    if (this.checked) {
+      config.classList.remove('hidden');
+    } else {
+      config.classList.add('hidden');
+    }
+    updateBulkPreview();
+  });
+  
+  document.getElementById('bulk-enable-success-rate').addEventListener('change', function() {
+    const config = document.getElementById('bulk-success-rate-config');
+    if (this.checked) {
+      config.classList.remove('hidden');
+    } else {
+      config.classList.add('hidden');
+    }
+    updateBulkPreview();
+  });
+  
+  document.getElementById('bulk-enable-custom-body').addEventListener('change', function() {
+    const config = document.getElementById('bulk-custom-body-config');
+    if (this.checked) {
+      config.classList.remove('hidden');
+    } else {
+      config.classList.add('hidden');
+    }
+  });
+  
+  // Success rate slider
+  document.getElementById('bulk-success-rate').addEventListener('input', updateBulkPreview);
+  
+  // Randomness weight changes
+  ['bulk-random-success-weight', 'bulk-random-error1-weight', 'bulk-random-error2-weight'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateBulkPreview);
+  });
+  
+  // Initialize preview
+  updateBulkPreview();
+});
+
+// Analytics Dashboard Functions
+let analyticsAutoRefresh = false;
+let analyticsInterval = null;
+const analyticsCache = {
+  endpoints: {},
+  stats: {},
+  history: [],
+  lastUpdate: 0
+};
+
+async function refreshAnalytics() {
+  if (currentTab !== 'analytics') return;
+  
+  try {
+    // Get stats, endpoints, and history in parallel
+    const [statsResponse, endpointsResponse, historyResponse] = await Promise.all([
+      fetch('/qa/api/v3.0/webhooks/stats'),
+      fetch('/qa/api/v3.0/endpoints?limit=1000&include_stats=true'),
+      fetch('/qa/api/v3.0/webhooks/history?limit=100')
+    ]);
+    
+    const stats = await statsResponse.json();
+    const endpoints = await endpointsResponse.json();
+    const history = await historyResponse.json();
+    
+    // Update cache
+    analyticsCache.stats = stats;
+    analyticsCache.endpoints = endpoints;
+    analyticsCache.history = history;
+    analyticsCache.lastUpdate = Date.now();
+    
+    // Update all analytics sections
+    updateKeyMetrics(stats, endpoints, history);
+    updateResponseCodeChart(history);
+    updateTopEndpoints(endpoints, history);
+    updateRequestTimeline(history);
+    updateErrorAnalysis(history);
+    updateSystemResources(stats, endpoints);
+    
+  } catch (error) {
+    console.error('Analytics refresh failed:', error);
+  }
+}
+
+function updateKeyMetrics(stats, endpoints, history) {
+  // Total Endpoints
+  const totalEndpoints = endpoints.endpoints ? endpoints.endpoints.length : 0;
+  const configuredEndpoints = totalEndpoints; // Assume all are configured
+  const activeEndpoints = history.length > 0 ? new Set(history.map(r => r.endpoint_id)).size : 0;
+  
+  document.getElementById('metric-total-endpoints').textContent = totalEndpoints.toLocaleString();
+  document.getElementById('metric-active-endpoints').textContent = `${activeEndpoints} active`;
+  document.getElementById('metric-configured-endpoints').textContent = `${configuredEndpoints} configured`;
+  
+  // Total Requests
+  const totalRequests = history.length || 0;
+  const today = new Date().toDateString();
+  const requestsToday = history.filter(r => new Date(r.timestamp).toDateString() === today).length;
+  const requestsPerSec = totalRequests > 0 ? (totalRequests / Math.max(1, (Date.now() - new Date(history[history.length-1]?.timestamp || Date.now()).getTime()) / 1000)) : 0;
+  
+  document.getElementById('metric-total-requests').textContent = totalRequests.toLocaleString();
+  document.getElementById('metric-requests-today').textContent = `${requestsToday} today`;
+  document.getElementById('metric-requests-per-sec').textContent = `${requestsPerSec.toFixed(1)}/sec avg`;
+  
+  // Success Rate
+  const successfulRequests = history.filter(r => r.status_code >= 200 && r.status_code < 400).length;
+  const successRate = totalRequests > 0 ? (successfulRequests / totalRequests * 100) : 0;
+  
+  document.getElementById('metric-success-rate').textContent = `${successRate.toFixed(1)}%`;
+  document.getElementById('success-rate-bar').style.width = `${successRate}%`;
+  document.getElementById('success-count').textContent = `${successfulRequests}/${totalRequests}`;
+  
+  // Average Response Time
+  const responseTimes = history.filter(r => r.response_time).map(r => r.response_time);
+  const avgResponseTime = responseTimes.length > 0 ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length : 0;
+  const minResponseTime = responseTimes.length > 0 ? Math.min(...responseTimes) : 0;
+  const maxResponseTime = responseTimes.length > 0 ? Math.max(...responseTimes) : 0;
+  
+  document.getElementById('metric-avg-response-time').textContent = `${avgResponseTime.toFixed(0)}ms`;
+  document.getElementById('metric-min-response-time').textContent = `min: ${minResponseTime.toFixed(0)}ms`;
+  document.getElementById('metric-max-response-time').textContent = `max: ${maxResponseTime.toFixed(0)}ms`;
+}
+
+function updateResponseCodeChart(history) {
+  const chartDiv = document.getElementById('response-code-chart');
+  
+  // Count response codes
+  const codeCounts = {};
+  history.forEach(request => {
+    const code = request.status_code;
+    codeCounts[code] = (codeCounts[code] || 0) + 1;
+  });
+  
+  // Sort by frequency
+  const sortedCodes = Object.entries(codeCounts).sort((a, b) => b[1] - a[1]);
+  
+  if (sortedCodes.length === 0) {
+    chartDiv.innerHTML = '<div class="text-sm text-gray-500 text-center py-8">No response data available</div>';
+    return;
+  }
+  
+  const total = history.length;
+  const maxCount = Math.max(...Object.values(codeCounts));
+  
+  chartDiv.innerHTML = sortedCodes.map(([code, count]) => {
+    const percentage = (count / total * 100).toFixed(1);
+    const barWidth = (count / maxCount * 100);
+    const statusClass = codeClass(parseInt(code));
+    
+    return `
+      <div class="flex items-center space-x-3">
+        <div class="w-12 text-sm font-mono ${statusClass}">${code}</div>
+        <div class="flex-1 relative">
+          <div class="w-full bg-gray-700 rounded-full h-2">
+            <div class="h-2 rounded-full transition-all duration-500 ${statusClass === 'code-2xx' ? 'bg-green-500' : 
+                                                                      statusClass === 'code-4xx' ? 'bg-yellow-500' : 'bg-red-500'}" 
+                 style="width: ${barWidth}%"></div>
+          </div>
+        </div>
+        <div class="text-sm text-gray-400 w-16 text-right">${count} (${percentage}%)</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateTopEndpoints(endpoints, history) {
+  const listDiv = document.getElementById('top-endpoints-list');
+  
+  // Count requests per endpoint
+  const endpointCounts = {};
+  history.forEach(request => {
+    const endpointId = request.endpoint_id;
+    endpointCounts[endpointId] = (endpointCounts[endpointId] || 0) + 1;
+  });
+  
+  // Sort by request count
+  const topEndpoints = Object.entries(endpointCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10);
+  
+  if (topEndpoints.length === 0) {
+    listDiv.innerHTML = '<div class="text-sm text-gray-500 text-center py-8">No endpoint traffic data</div>';
+    return;
+  }
+  
+  const maxCount = topEndpoints[0][1];
+  
+  listDiv.innerHTML = topEndpoints.map(([endpointId, count], index) => {
+    const percentage = (count / maxCount * 100);
+    const recentRequest = history.find(r => r.endpoint_id === endpointId);
+    const lastStatus = recentRequest ? recentRequest.status_code : 'N/A';
+    const statusClass = recentRequest ? codeClass(lastStatus) : '';
+    
+    return `
+      <div class="flex items-center space-x-3 p-3 glass rounded-lg border border-gray-700/30">
+        <div class="text-sm font-medium text-gray-400 w-6">${index + 1}</div>
+        <div class="flex-1">
+          <div class="font-medium text-sm text-white truncate">${escapeHtml(endpointId)}</div>
+          <div class="flex items-center space-x-2 mt-1">
+            <div class="flex-1 bg-gray-700 rounded-full h-1">
+              <div class="bg-blue-500 h-1 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+            </div>
+            <div class="text-xs text-gray-400">${count} requests</div>
+          </div>
+        </div>
+        <div class="text-xs ${statusClass} font-medium">${lastStatus}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateRequestTimeline(history) {
+  const timelineDiv = document.getElementById('request-timeline');
+  
+  if (history.length === 0) {
+    timelineDiv.innerHTML = '<div class="text-sm text-gray-500 text-center py-8">No requests recorded</div>';
+    return;
+  }
+  
+  // Show last 20 requests
+  const recentRequests = history.slice(-20).reverse();
+  
+  timelineDiv.innerHTML = recentRequests.map(request => {
+    const timeStr = new Date(request.timestamp).toLocaleTimeString();
+    const statusClass = codeClass(request.status_code);
+    const responseTime = request.response_time ? `${request.response_time}ms` : 'N/A';
+    
+    return `
+      <div class="flex items-center space-x-3 p-2 glass rounded border border-gray-700/30 text-sm">
+        <div class="text-gray-400 font-mono text-xs w-16">${timeStr}</div>
+        <div class="flex-1 font-medium text-white truncate">${escapeHtml(request.endpoint_id || 'Unknown')}</div>
+        <div class="${statusClass} font-medium w-8">${request.status_code}</div>
+        <div class="text-gray-400 text-xs w-12">${responseTime}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateErrorAnalysis(history) {
+  const errorRequests = history.filter(r => r.status_code >= 400);
+  const totalRequests = history.length;
+  const errorRate = totalRequests > 0 ? (errorRequests.length / totalRequests * 100) : 0;
+  
+  // Update error rate gauge
+  document.getElementById('error-rate-percentage').textContent = `${errorRate.toFixed(1)}%`;
+  document.getElementById('error-rate-circle').style.strokeDasharray = `${errorRate}, 100`;
+  
+  // Error breakdown
+  const errorBreakdown = {};
+  errorRequests.forEach(request => {
+    const code = request.status_code;
+    const category = code >= 500 ? '5xx Server' : code >= 400 ? '4xx Client' : 'Other';
+    errorBreakdown[category] = (errorBreakdown[category] || 0) + 1;
+  });
+  
+  const breakdownDiv = document.getElementById('error-breakdown');
+  breakdownDiv.innerHTML = Object.entries(errorBreakdown).map(([category, count]) => {
+    const percentage = errorRequests.length > 0 ? (count / errorRequests.length * 100) : 0;
+    const color = category.includes('5xx') ? 'bg-red-500' : category.includes('4xx') ? 'bg-yellow-500' : 'bg-gray-500';
+    
+    return `
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-gray-300">${category}</span>
+        <div class="flex items-center space-x-2">
+          <div class="w-12 h-2 bg-gray-700 rounded-full">
+            <div class="${color} h-2 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+          </div>
+          <span class="text-gray-400 text-xs w-8">${count}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateSystemResources(stats, endpoints) {
+  // Simulated system resource data (since we don't have real metrics)
+  const endpointCount = endpoints.endpoints ? endpoints.endpoints.length : 0;
+  const configCount = Object.keys(analyticsCache.stats).length || 0;
+  const memoryUsage = Math.min(95, endpointCount * 0.1 + configCount * 0.5); // Simulated
+  
+  document.getElementById('memory-usage-text').textContent = `${(memoryUsage * 10).toFixed(0)} MB`;
+  document.getElementById('memory-usage-bar').style.width = `${memoryUsage}%`;
+  document.getElementById('memory-endpoints-count').textContent = `${endpointCount} endpoints`;
+  document.getElementById('memory-configs-count').textContent = `${configCount} configs`;
+  
+  // Queue simulation
+  const queueLength = Math.floor(Math.random() * 5); // Simulated active queue
+  document.getElementById('queue-length').textContent = queueLength;
+  document.getElementById('queue-usage-bar').style.width = `${Math.min(100, queueLength * 20)}%`;
+  document.getElementById('processing-requests').textContent = queueLength;
+  
+  // Uptime simulation
+  const uptimeHours = Math.floor(Math.random() * 72) + 1;
+  const uptimeMinutes = Math.floor(Math.random() * 60);
+  document.getElementById('server-uptime').textContent = `${uptimeHours}h ${uptimeMinutes}m`;
+  
+  const startTime = new Date(Date.now() - (uptimeHours * 3600000 + uptimeMinutes * 60000));
+  document.getElementById('server-start-time').textContent = startTime.toLocaleTimeString();
+}
+
+function toggleTimelineAutoRefresh() {
+  const button = document.getElementById('timeline-auto-refresh');
+  analyticsAutoRefresh = !analyticsAutoRefresh;
+  
+  if (analyticsAutoRefresh) {
+    button.innerHTML = '<i data-lucide="pause" class="w-3 h-3 inline mr-1"></i>Auto-refresh';
+    button.classList.add('bg-blue-500/20', 'text-blue-400');
+    analyticsInterval = setInterval(refreshAnalytics, 3000);
+  } else {
+    button.innerHTML = '<i data-lucide="play" class="w-3 h-3 inline mr-1"></i>Auto-refresh';
+    button.classList.remove('bg-blue-500/20', 'text-blue-400');
+    if (analyticsInterval) {
+      clearInterval(analyticsInterval);
+      analyticsInterval = null;
+    }
+  }
+  lucide.createIcons();
+}
+
+// Analytics event listeners
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('analytics-timerange').addEventListener('change', refreshAnalytics);
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+  lucide.createIcons();
+  refreshLegacy();
+  setInterval(refreshLegacy, 5000);
+  
+  // Auto-refresh analytics if tab is active
+  setInterval(() => {
+    if (currentTab === 'analytics' && !analyticsAutoRefresh) {
+      refreshAnalytics();
+    }
+  }, 10000);
+});
+
+// Pagination functions
+function updatePaginationInfo(history) {
+  const pagination = document.getElementById('legacy-pagination');
+  const totalRequests = history.filtered_count || 0;
+  
+  if (totalRequests <= currentLimit) {
+    pagination.classList.add('hidden');
+    return;
+  }
+  
+  pagination.classList.remove('hidden');
+  
+  const startItem = currentOffset + 1;
+  const endItem = Math.min(currentOffset + currentLimit, totalRequests);
+  const currentPage = Math.floor(currentOffset / currentLimit) + 1;
+  
+  document.getElementById('page-info-start').textContent = startItem;
+  document.getElementById('page-info-end').textContent = endItem;
+  document.getElementById('page-info-total').textContent = totalRequests;
+  document.getElementById('current-page').textContent = currentPage;
+  
+  // Update button states
+  const prevBtn = document.getElementById('prev-page');
+  const nextBtn = document.getElementById('next-page');
+  
+  prevBtn.disabled = !history.has_prev;
+  nextBtn.disabled = !history.has_next;
+  
+  if (prevBtn.disabled) {
+    prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  } else {
+    prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  }
+  
+  if (nextBtn.disabled) {
+    nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  } else {
+    nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  }
+}
+
+function goToPrevPage() {
+  if (currentOffset > 0) {
+    currentOffset = Math.max(0, currentOffset - currentLimit);
+    refreshLegacy();
+  }
+}
+
+function goToNextPage() {
+  currentOffset += currentLimit;
+  refreshLegacy();
+}
+
+function resetPagination() {
+  currentOffset = 0;
+  refreshLegacy();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Pinned versions for security and reproducibility
+Flask==3.1.1
+gunicorn==23.0.0
+
+# Security dependencies (optional for production)
+# flask-limiter==3.5.0  # For rate limiting
+# flask-talisman==1.1.0  # For security headers

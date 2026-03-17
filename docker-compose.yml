@@ -1,0 +1,17 @@
+services:
+  webhook-server:
+    build: webhook-server copy
+    ports:
+      - "8080:80"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=80
+      - DEBUG=false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    container_name: webhook-server
